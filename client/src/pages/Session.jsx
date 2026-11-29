@@ -5,7 +5,13 @@ import RoleBadge from "../components/RoleBadge";
 import useMapSync from "../hooks/useMapSync";
 import { useSocket } from "../context/socket";
 
-const MapView = lazy(() => import("../components/MapView"));
+const loadMap = () => import("../components/MapView");
+const MapView = lazy(loadMap);
+
+function preloadMap() {
+  // A speculative load must never interrupt the join form.
+  void loadMap().catch(() => {});
+}
 const initialView = { lat: 22.5937, lng: 78.9629, zoom: 4 };
 
 export default function Session() {
@@ -67,7 +73,7 @@ export default function Session() {
   }
 
   useMapSync(map, session?.role, session?.roomId, setHud);
-  if (!session) return <SessionJoin onJoin={joinSession} errorMessage={error} joining={joining} />;
+  if (!session) return <SessionJoin onPrepare={preloadMap} onJoin={joinSession} errorMessage={error} joining={joining} />;
 
   return (
     <div className="app-container">

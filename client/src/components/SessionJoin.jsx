@@ -1,7 +1,7 @@
 import { useState } from "react";
 import TerrainPanel from "./TerrainPanel";
 
-export default function SessionJoin({ onJoin, errorMessage, joining }) {
+export default function SessionJoin({ onPrepare, onJoin, errorMessage, joining }) {
   const [roomId, setRoomId] = useState("");
   const [role, setRole] = useState("tracker");
   function submit(event) {
@@ -12,7 +12,7 @@ export default function SessionJoin({ onJoin, errorMessage, joining }) {
     <main className="join-container">
       <header className="masthead"><span className="wordmark">Geo Sync</span></header>
       <div className="entry-layout">
-        <form className="join-card" onSubmit={submit}>
+        <form className="join-card" onFocus={onPrepare} onSubmit={submit}>
           <h1>Join a map<br />session.</h1>
           <p>Enter the same session ID on each device to share a map in real time.</p>
           <label htmlFor="room">Session ID</label>

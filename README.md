@@ -16,7 +16,7 @@ Realtime map collaboration app where one user (Tracker) shares live map movement
 	- `tracked`: receives and follows tracker position
 - Viewers joining late receive the current map position immediately.
 - Clients automatically rejoin their session after a temporary disconnection.
-- The join screen loads first; Leaflet downloads when a session opens.
+- The join screen loads first. Focusing the session ID or role starts loading Leaflet in the background; map tiles load after joining.
 - One-tracker-per-room protection
 - Tracker disconnect handling (`Tracker Left` state)
 - Throttled + precision-controlled coordinate updates for smoother sync

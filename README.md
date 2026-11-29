@@ -14,6 +14,9 @@ Realtime map collaboration app where one user (Tracker) shares live map movement
 - Role-based behavior:
 	- `tracker`: broadcasts map position
 	- `tracked`: receives and follows tracker position
+- Viewers joining late receive the current map position immediately.
+- Clients automatically rejoin their session after a temporary disconnection.
+- The join screen loads first; Leaflet downloads when a session opens.
 - One-tracker-per-room protection
 - Tracker disconnect handling (`Tracker Left` state)
 - Throttled + precision-controlled coordinate updates for smoother sync
@@ -30,7 +33,7 @@ Geo-Sync/
 
 ### 1) Prerequisites
 
-- Node.js 18+
+- Node.js 22.12+
 - npm
 
 ### 2) Install dependencies

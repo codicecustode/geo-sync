@@ -1,87 +1,45 @@
 import { useEffect } from "react";
 import throttle from "lodash/throttle";
-import { useSocket } from "../context/SocketContext";
+import { useSocket } from "../context/socket";
 
-const EMIT_INTERVAL_MS = 60;
-const MIN_LAT_LNG_DELTA = 0.000001;
-const MIN_ZOOM_DELTA = 0.01;
-const COORD_PRECISION = 7;
-const ZOOM_PRECISION = 4;
-
-export default function useMapSync(mapAdapter, role, roomId, setHud) {
+export default function useMapSync(map, role, roomId, setHud) {
   const socket = useSocket();
-
   useEffect(() => {
-    if (!socket || !mapAdapter || !role || !roomId) return;
-
-    let sendMove;
-
-    if (role === "tracker") {
-      let lastEmitted = null;
-
-      sendMove = throttle(() => {
-        const center = mapAdapter.getCenter();
-
-        const data = {
-          lat: Number(center.lat.toFixed(COORD_PRECISION)),
-          lng: Number(center.lng.toFixed(COORD_PRECISION)),
-          zoom: Number(mapAdapter.getZoom().toFixed(ZOOM_PRECISION)),
-        };
-
-        setHud({ ...data, status: "Connected" });
-
-        const shouldEmit =
-          !lastEmitted ||
-          Math.abs(data.lat - lastEmitted.lat) >= MIN_LAT_LNG_DELTA ||
-          Math.abs(data.lng - lastEmitted.lng) >= MIN_LAT_LNG_DELTA ||
-          Math.abs(data.zoom - lastEmitted.zoom) >= MIN_ZOOM_DELTA;
-
-        if (shouldEmit) {
-          socket.volatile.emit("map_move", data);
-          lastEmitted = data;
-        }
-      }, EMIT_INTERVAL_MS, { leading: true, trailing: true });
-
-      mapAdapter.onMove(sendMove);
+    if (!map || !roomId || !socket.connected) return;
+    if (role === "tracked") {
+      const follow = ({ lat, lng, zoom }) => {
+        map.setView(lat, lng, zoom);
+        setHud({ lat, lng, zoom, status: "Connected" });
+      };
+      socket.on("sync_map", follow);
+      socket.emit("request_position");
+      return () => socket.off("sync_map", follow);
     }
 
-    const handleSync = (data) => {
-      if (role === "tracked") {
-        mapAdapter.setView(data.lat, data.lng, data.zoom);
-        setHud({ ...data, status: "Connected" });
+    let last;
+    function publish(reliable) {
+      if (!socket.connected) return;
+      const center = map.getCenter();
+      const lat = Number(center.lat.toFixed(7));
+      const lng = Number(center.lng.toFixed(7));
+      const zoom = Number(map.getZoom().toFixed(4));
+      const changed = !last || last.lat !== lat || last.lng !== lng || last.zoom !== zoom;
+      if (changed) {
+        last = { lat, lng, zoom };
+        setHud({ ...last, status: "Connected" });
       }
-    };
-
-    socket.on("sync_map", handleSync);
-
-    const handleConnectionStatus = (status) => {
-      setHud((p) => ({ ...p, status: status || "Connected" }));
-    };
-
-    socket.on("connection_status", handleConnectionStatus);
-
-    const handleTrackerTaken = () => {
-      setHud((p) => ({ ...p, status: "Tracker already exists" }));
-    };
-
-    socket.on("tracker_taken", handleTrackerTaken);
-
-    const handleDisconnect = () => {
-      setHud((p) => ({ ...p, status: "Tracker Left" }));
-    };
-
-    socket.on("tracker_disconnected", handleDisconnect);
-
+      if (reliable) socket.emit("map_move", last);
+      else if (changed) socket.volatile.emit("map_move", last);
+    }
+    const move = throttle(() => publish(false), 60);
+    const settle = () => { move.cancel(); publish(true); };
+    map.onMove(move);
+    map.onMoveEnd(settle);
+    publish(true);
     return () => {
-      socket.off("sync_map", handleSync);
-      socket.off("connection_status", handleConnectionStatus);
-      socket.off("tracker_taken", handleTrackerTaken);
-      socket.off("tracker_disconnected", handleDisconnect);
-
-      if (sendMove) {
-        mapAdapter.offMove(sendMove);
-        sendMove.cancel?.();
-      }
+      map.offMove(move);
+      map.offMoveEnd(settle);
+      move.cancel();
     };
-  }, [socket, mapAdapter, role, roomId, setHud]);
+  }, [socket, map, role, roomId, setHud]);
 }

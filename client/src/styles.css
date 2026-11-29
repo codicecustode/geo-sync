@@ -25,50 +25,36 @@ input, button, select {
 }
 
 .join-container {
-  min-height: 100vh;
-  min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: clamp(12px, 2vh, 20px);
-  padding: 20px;
-  background: linear-gradient(135deg, #1e3c72, #2a5298);
-  color: white;
-  text-align: center;
+  height: 100dvh;
+  overflow: auto;
+  display: grid;
+  padding: 24px;
+  background: repeating-linear-gradient(0deg, transparent 0 39px, #a5ccc814 40px),
+    repeating-linear-gradient(90deg, transparent 0 39px, #a5ccc814 40px), #142f35;
 }
-
-.join-container input,
-.join-container select,
-.join-container button {
-  width: min(90vw, 320px);
-  padding: clamp(10px, 1.8vh, 14px);
-  border-radius: 10px;
-  border: none;
+.join-card {
+  margin: auto;
+  width: min(100%, 400px);
+  padding: clamp(22px, 5vw, 36px);
+  border-radius: 18px;
+  background: #f8fbf8;
+  color: #17363a;
+  display: grid;
+  gap: 10px;
 }
-
-.join-container button {
-  background: #00c6ff;
-  color: black;
-  cursor: pointer;
-  transition: transform 0.15s ease, opacity 0.15s ease;
+.join-card h1 { margin: 0; font-size: 38px; letter-spacing: -.055em; }
+.join-card p { margin: 0 0 8px; color: #415959; }
+.join-card label { font-weight: 650; }
+.join-card input, .join-card select, .join-card button {
+  width: 100%; padding: 12px; border: 1px solid #a6b8b8; border-radius: 8px;
 }
-
-.join-container button:active {
-  transform: scale(0.97);
-  opacity: 0.9;
-}
-
-.author {
-  margin-top: 4px;
-  opacity: 0.9;
-  font-size: 20px;
-  font-weight: 700;
-  background: linear-gradient(90deg, #ffd166, #06d6a0, #4cc9f0, #f72585);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
+.join-card button { background: #126864; color: white; font-weight: 700; cursor: pointer; }
+.join-card button:disabled { opacity: .55; cursor: default; }
+.join-card small { text-align: center; color: #506663; }
+.position-marker { border-radius: 50%; border: 3px solid white; box-shadow: 0 1px 6px #0008; }
+.position-marker.tracker { background: #bc4937; }
+.position-marker.tracked { background: #1667a3; }
+.loading { color: white; padding: 16px; }
 
 .leaflet-container {
   position: absolute;

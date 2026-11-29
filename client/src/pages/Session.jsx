@@ -1,99 +1,82 @@
-//
-
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import SessionJoin from "../components/SessionJoin";
-import MapView from "../components/MapView";
 import HUD from "../components/HUD";
 import RoleBadge from "../components/RoleBadge";
 import useMapSync from "../hooks/useMapSync";
-import { useSocket } from "../context/SocketContext";
+import { useSocket } from "../context/socket";
+
+const MapView = lazy(() => import("../components/MapView"));
+const initialView = { lat: 22.5937, lng: 78.9629, zoom: 4 };
 
 export default function Session() {
   const socket = useSocket();
-  const [joined, setJoined] = useState(false);
-  const [role, setRole] = useState(null);
-  const [roomId, setRoomId] = useState(null);
+  const requested = useRef(null);
+  const [session, setSession] = useState(null);
   const [map, setMap] = useState(null);
   const [joining, setJoining] = useState(false);
-  const [joinError, setJoinError] = useState("");
-
-  const [hud, setHud] = useState({
-    lat: 22.5937,
-    lng: 78.9629,
-    zoom: 4,
-    status: "Searching",
-  });
+  const [error, setError] = useState("");
+  const [hud, setHud] = useState({ ...initialView, status: "Connecting" });
 
   useEffect(() => {
-    if (!socket) return;
-
-    const handleJoinAccepted = ({
-      roomId: acceptedRoomId,
-      role: acceptedRole,
-    }) => {
-      setRoomId(acceptedRoomId);
-      setRole(acceptedRole);
-      setJoined(true);
+    function rejoin() {
+      if (requested.current) socket.emit("join_session", requested.current);
+    }
+    function accept({ roomId, role, position, status }) {
+      setSession({ roomId, role });
       setJoining(false);
-      setJoinError("");
-      setHud((p) => ({ ...p, status: "Connected" }));
-    };
-
-    const handleTrackerTaken = () => {
-      setJoined(false);
+      setError("");
+      setHud((prev) => ({ ...prev, ...position, status }));
+    }
+    function reject({ message }) {
+      requested.current = null;
+      setSession(null);
       setJoining(false);
-      setJoinError("This room ID already has an active tracker.");
-      setHud((p) => ({ ...p, status: "Tracker already exists" }));
+      setError(message);
+    }
+    function updateStatus(status) {
+      setHud((prev) => ({ ...prev, status }));
+    }
+    function disconnect() {
+      setSession(null);
+      setJoining(Boolean(requested.current));
+      setError("Connection lost. Reconnecting…");
+    }
+    function unavailable() {
+      setJoining(false);
+      setError("Cannot reach the session server. Check the connection and try again.");
+    }
+    const trackerLeft = () => updateStatus("Tracker Left");
+    const events = {
+      connect: rejoin, disconnect, connect_error: unavailable, join_accepted: accept,
+      tracker_taken: reject, join_error: reject, connection_status: updateStatus,
+      tracker_disconnected: trackerLeft,
     };
-
-    socket.on("join_accepted", handleJoinAccepted);
-    socket.on("tracker_taken", handleTrackerTaken);
-
+    for (const [event, handler] of Object.entries(events)) socket.on(event, handler);
     return () => {
-      socket.off("join_accepted", handleJoinAccepted);
-      socket.off("tracker_taken", handleTrackerTaken);
+      for (const [event, handler] of Object.entries(events)) socket.off(event, handler);
     };
   }, [socket]);
 
-  const joinSession = (room, r) => {
-    const nextRoomId = room?.trim();
-    if (!nextRoomId || !socket) {
-      setJoinError("Enter a valid room ID.");
-      return;
-    }
-
+  function joinSession(roomId, role) {
+    requested.current = { roomId: roomId.trim(), role };
+    setError("");
     setJoining(true);
-    setJoinError("");
-    setJoined(false);
-    socket.emit("join_session", { roomId: nextRoomId, role: r });
-  };
-
-  useMapSync(map, role, roomId, setHud);
-
-  if (!joined) {
-    return (
-      <SessionJoin
-        onJoin={joinSession}
-        errorMessage={joinError}
-        joining={joining}
-      />
-    );
+    setHud({ ...initialView, status: "Connecting" });
+    if (socket.connected) socket.emit("join_session", requested.current);
+    else socket.connect();
   }
 
-  // return (
-  //   <>
-  //     <MapView onReady={setMap} />
-  //     <HUD {...hud} />
-  //     <RoleBadge role={role} />
-  //   </>
-  // );
+  useMapSync(map, session?.role, session?.roomId, setHud);
+  if (!session) return <SessionJoin onJoin={joinSession} errorMessage={error} joining={joining} />;
+
   return (
     <div className="app-container">
-      <MapView onReady={setMap} hud={hud} role={role} />
-
+      <Suspense fallback={<p className="loading" role="status">Loading map…</p>}>
+        <MapView onReady={setMap} hud={hud} role={session.role} />
+      </Suspense>
       <div className="overlay">
         <HUD {...hud} />
-        <RoleBadge role={role} />
+        <RoleBadge role={session.role} />
       </div>
     </div>
   );

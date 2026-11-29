@@ -1,24 +1,12 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { io } from "socket.io-client";
+import { SocketContext } from "./socket";
 
-const SocketContext = createContext();
-
-export const SocketProvider = ({ children }) => {
-  const [socket, setSocket] = useState(null);
-
+export function SocketProvider({ children }) {
+  const [socket] = useState(() => io(import.meta.env.VITE_SOCKET_URL, { autoConnect: false }));
   useEffect(() => {
-    const socketInstance = io(import.meta.env.VITE_SOCKET_URL);
-
-    setSocket(socketInstance);
-
-    return () => socketInstance.disconnect();
-  }, []);
-
-  return (
-    <SocketContext.Provider value={socket}>
-      {children}
-    </SocketContext.Provider>
-  );
-};
-
-export const useSocket = () => useContext(SocketContext);
+    socket.connect();
+    return () => socket.disconnect();
+  }, [socket]);
+  return <SocketContext.Provider value={socket}>{children}</SocketContext.Provider>;
+}

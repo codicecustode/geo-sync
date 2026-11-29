@@ -1,148 +1,65 @@
-# Geo-Sync
+# Geo Sync
 
-Realtime map collaboration app where one user (Tracker) shares live map movement and other users (Tracked) follow in the same room.
+Share a map with people in the same session. One **Tracker** pans and zooms, and every **Viewer** follows that map center and zoom level. The coordinates shown are the center of the map, so participants can use Geo Sync without sharing their device location.
 
-## Tech Stack
+![Geo Sync join screen with a session ID field, Tracker and Viewer roles, and a topographic illustration](docs/images/join-session.webp)
 
-- Frontend: React + Vite + React Leaflet + Socket.IO Client
-- Backend: Node.js + Express + Socket.IO
-- Deployment: Vercel (client) + Render (server)
+[Open the hosted client](https://geo-sync-gray.vercel.app/) · [Backend endpoint](https://geo-sync.onrender.com)
 
-## Features
+## Try a session
 
-- Room-based map sync using Socket.IO
-- Role-based behavior:
-	- `tracker`: broadcasts map position
-	- `tracked`: receives and follows tracker position
-- Viewers joining late receive the current map position immediately.
-- Clients automatically rejoin their session after a temporary disconnection.
-- The join screen loads first. Focusing the session ID or role starts loading Leaflet in the background; map tiles load after joining.
-- One-tracker-per-room protection
-- Tracker disconnect handling (`Tracker Left` state)
-- Throttled + precision-controlled coordinate updates for smoother sync
+1. Enter a session ID, choose **Tracker**, and select **Join session**.
+2. On a second device or in another tab, enter the same ID and join as a **Viewer**.
+3. Pan or zoom on the tracker’s map. The viewer’s map follows, and the position panel shows latitude, longitude, zoom, and connection status.
 
-## Project Structure
+Each session accepts one tracker. Viewers can join before the tracker arrives or after the map has already moved. A late viewer receives the current position immediately. After a temporary disconnect, the client attempts to rejoin the same session.
 
-```text
-Geo-Sync/
-	client/   # React app (Vite)
-	server/   # Express + Socket.IO server
+## Run locally
+
+Use Node.js 22.12 or later and npm. Run these commands from the repository root:
+
+```sh
+npm --prefix server ci
+npm --prefix client ci
 ```
 
-## Local Setup
+Copy `client/.env.example` to `client/.env`. The local settings are:
 
-### 1) Prerequisites
-
-- Node.js 22.12+
-- npm
-
-### 2) Install dependencies
-
-From project root:
-
-```bash
-cd server
-npm install
-
-cd ../client
-npm install
-```
-
-### 3) Environment variables
-
-Copy `client/.env.example` to `client/.env` and update as needed:
-
-```env
+```dotenv
 VITE_SOCKET_URL=http://localhost:5000
 VITE_MAP_PROVIDER=leaflet
 ```
 
-### 4) Run locally
+Start the backend in one terminal:
 
-Start server (Terminal 1):
-
-```bash
-cd server
-npm run dev
+```sh
+npm --prefix server run dev
 ```
 
-Start client (Terminal 2):
+Start the client in a second terminal and open the URL Vite prints, usually [localhost:5173](http://localhost:5173/).
 
-```bash
-cd client
-npm run dev
+```sh
+npm --prefix client run dev
 ```
 
-Open the Vite URL (usually `http://localhost:5173`).
+## How synchronization works
 
-## How It Works
+The React client uses Leaflet to display OpenStreetMap tiles. Focusing a field on the join form starts loading the map library in the background. The browser requests map tiles after the session opens.
 
-1. User enters `roomId` + role (`tracker` or `tracked`).
-2. Client emits `join_session`.
-3. Server accepts join and emits `join_accepted`.
-4. Tracker emits `map_move` updates.
-5. Server relays updates as `sync_map` to others in same room.
-6. Tracked client sets map view from incoming data.
+During a pan or zoom, the tracker sends updates at most about once every 60 milliseconds. When movement ends, it sends the final position reliably. The Socket.IO server keeps the latest position for each active tracker and sends it to viewers in that room. Session state is held in memory.
 
-### Important socket events
+## Checks and deployment
 
-- `join_session`
-- `join_accepted`
-- `tracker_taken`
-- `map_move`
-- `sync_map`
-- `tracker_disconnected`
-- `connection_status`
+Run the client checks from the repository root:
 
-## Deploy Backend on Render
-
-Create a new **Web Service** from this repo with:
-
-- Root Directory: `server`
-- Build Command: `npm install`
-- Start Command: `node src/server.js`
-- Environment: Node
-
-After deploy, copy your Render backend URL (example: `https://your-api.onrender.com`).
-
-## Deploy Frontend on Vercel
-
-Create a new project from this repo with:
-
-- Root Directory: `client`
-- Build Command: `npm run build`
-- Output Directory: `dist`
-
-Add environment variables in Vercel Project Settings:
-
-```env
-VITE_SOCKET_URL=https://geo-sync.onrender.com
-VITE_MAP_PROVIDER=leaflet
+```sh
+npm --prefix client run lint
+npm --prefix client run build
 ```
 
-Redeploy after adding variables.
+| Service | Root directory | Build command | Start or output |
+| --- | --- | --- | --- |
+| Express and Socket.IO backend on Render | `server` | `npm ci` | `node src/server.js` |
+| Vite frontend on Vercel | `client` | `npm run build` | `dist` |
 
-## Production Notes
-
-- Current server CORS is open (`origin: "*"`). For production, restrict to your Vercel domain.
-- Render free tier can sleep; first socket connection may be slow after inactivity.
-
-## Scripts
-
-### Client
-
-- `npm run dev` - start Vite dev server
-- `npm run build` - build production frontend
-- `npm run preview` - preview build locally
-
-### Server
-
-- `npm run dev` - start server with nodemon
-
-## Live URLs
-
-Add your deployed URLs here:
-
-- Frontend (Vercel): `https://geo-sync-gray.vercel.app/`
-- Backend (Render): `https://geo-sync.onrender.com`
-
+Set `VITE_SOCKET_URL` to your deployed backend URL before building the frontend. The server listens on port 5000 and currently accepts Socket.IO connections from any origin. For a restricted deployment, configure the allowed frontend origin in [server.js](server/src/server.js).

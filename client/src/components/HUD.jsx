@@ -1,10 +1,8 @@
 export default function HUD({ lat, lng, zoom, status }) {
-  return (
-    <div className="hud">
-      <p><b>Lat:</b> {lat?.toFixed(5)}</p>
-      <p><b>Lng:</b> {lng?.toFixed(5)}</p>
-      <p><b>Zoom:</b> {zoom}</p>
-      <p><b>Status:</b> {status}</p>
-    </div>
-  );
+  return <aside className="hud" aria-label="Map position">
+    <dl>{[["Latitude", lat?.toFixed(5)], ["Longitude", lng?.toFixed(5)], ["Zoom", zoom]].map(([label, value]) =>
+      <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+    )}</dl>
+    <p role="status" data-connected={status === "Connected"}>{status}</p>
+  </aside>;
 }

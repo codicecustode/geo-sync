@@ -39,7 +39,7 @@ export default function Session() {
     function disconnect() {
       setSession(null);
       setJoining(Boolean(requested.current));
-      setError("Connection lost. Reconnecting…");
+      setError("Connection lost. Reconnectingâ€¦");
     }
     function unavailable() {
       setJoining(false);
@@ -71,13 +71,16 @@ export default function Session() {
 
   return (
     <div className="app-container">
-      <Suspense fallback={<p className="loading" role="status">Loading map…</p>}>
+      <header className="live-header"><span className="wordmark">Geo Sync</span>
+        <span className="room-name" title={session.roomId}>Session / {session.roomId}</span>
+        <RoleBadge role={session.role} />
+      </header>
+      <main className="map-shell">
+      <Suspense fallback={<p className="loading" role="status">Loading mapâ€¦</p>}>
         <MapView onReady={setMap} hud={hud} role={session.role} />
       </Suspense>
-      <div className="overlay">
         <HUD {...hud} />
-        <RoleBadge role={session.role} />
-      </div>
+      </main>
     </div>
   );
 }

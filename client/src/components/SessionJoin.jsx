@@ -1,31 +1,37 @@
 import { useState } from "react";
+import TerrainPanel from "./TerrainPanel";
 
 export default function SessionJoin({ onJoin, errorMessage, joining }) {
   const [roomId, setRoomId] = useState("");
   const [role, setRole] = useState("tracker");
-
   function submit(event) {
     event.preventDefault();
     if (!joining && roomId.trim()) onJoin(roomId, role);
   }
-
   return (
     <main className="join-container">
-      <form className="join-card" onSubmit={submit}>
-        <h1>Geo Sync</h1>
-        <p>Share a map view in real time. Use the same session ID on each device.</p>
-        <label htmlFor="room">Session ID</label>
-        <input id="room" placeholder="e.g. field-survey" maxLength={128} required
-          value={roomId} onChange={(event) => setRoomId(event.target.value)} />
-        <label htmlFor="role">Your role</label>
-        <select id="role" value={role} onChange={(event) => setRole(event.target.value)}>
-          <option value="tracker">Tracker — share my map</option>
-          <option value="tracked">Viewer — follow a tracker</option>
-        </select>
-        <button disabled={joining || !roomId.trim()}>{joining ? "Joining…" : "Join session"}</button>
-        {errorMessage && <p role="status">{errorMessage}</p>}
-        <small>Made by Aman Kumar Singh</small>
-      </form>
+      <header className="masthead"><span className="wordmark">Geo Sync</span></header>
+      <div className="entry-layout">
+        <form className="join-card" onSubmit={submit}>
+          <h1>Join a map<br />session.</h1>
+          <p>Enter the same session ID on each device to share a map in real time.</p>
+          <label htmlFor="room">Session ID</label>
+          <input id="room" placeholder="e.g. field-survey" maxLength={128} required
+            value={roomId} onChange={(event) => setRoomId(event.target.value)} />
+          <fieldset><legend>Your role</legend>
+            {[["tracker","Tracker","Share my map"],["tracked","Viewer","Follow a tracker"]].map(([value,name,hint]) => (
+              <label className="role-option" key={value}>
+                <input type="radio" name="role" value={value} checked={role === value} onChange={() => setRole(value)} />
+                <span><strong>{name}</strong><small>{hint}</small></span>
+              </label>
+            ))}
+          </fieldset>
+          <button disabled={joining || !roomId.trim()}>{joining ? "Joining…" : "Join session"}<span aria-hidden="true">↗</span></button>
+          {errorMessage && <p role="status">{errorMessage}</p>}
+        </form>
+        <TerrainPanel />
+      </div>
+      <footer>Made by Aman Kumar Singh</footer>
     </main>
   );
 }

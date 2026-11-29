@@ -7,5 +7,5 @@ import "./styles.css";
 ReactDOM.createRoot(document.getElementById("root")).render(
   <SocketProvider>
     <App />
-  </SocketProvider>
+  </SocketProvider>,
 );

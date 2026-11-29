@@ -49,17 +49,26 @@ export default function Session() {
     }
     function unavailable() {
       setJoining(false);
-      setError("Cannot reach the session server. Check the connection and try again.");
+      setError(
+        "Cannot reach the session server. Check the connection and try again.",
+      );
     }
     const trackerLeft = () => updateStatus("Tracker Left");
     const events = {
-      connect: rejoin, disconnect, connect_error: unavailable, join_accepted: accept,
-      tracker_taken: reject, join_error: reject, connection_status: updateStatus,
+      connect: rejoin,
+      disconnect,
+      connect_error: unavailable,
+      join_accepted: accept,
+      tracker_taken: reject,
+      join_error: reject,
+      connection_status: updateStatus,
       tracker_disconnected: trackerLeft,
     };
-    for (const [event, handler] of Object.entries(events)) socket.on(event, handler);
+    for (const [event, handler] of Object.entries(events))
+      socket.on(event, handler);
     return () => {
-      for (const [event, handler] of Object.entries(events)) socket.off(event, handler);
+      for (const [event, handler] of Object.entries(events))
+        socket.off(event, handler);
     };
   }, [socket]);
 
@@ -73,18 +82,35 @@ export default function Session() {
   }
 
   useMapSync(map, session?.role, session?.roomId, setHud);
-  if (!session) return <SessionJoin onPrepare={preloadMap} onJoin={joinSession} errorMessage={error} joining={joining} />;
+  if (!session)
+    return (
+      <SessionJoin
+        onPrepare={preloadMap}
+        onJoin={joinSession}
+        errorMessage={error}
+        joining={joining}
+      />
+    );
 
   return (
     <div className="app-container">
-      <header className="live-header"><span className="wordmark">Geo Sync</span>
-        <span className="room-name" title={session.roomId}>Session / {session.roomId}</span>
+      <header className="live-header">
+        <span className="wordmark">Geo Sync</span>
+        <span className="room-name" title={session.roomId}>
+          Session / {session.roomId}
+        </span>
         <RoleBadge role={session.role} />
       </header>
       <main className="map-shell">
-      <Suspense fallback={<p className="loading" role="status">Loading mapâ€¦</p>}>
-        <MapView onReady={setMap} hud={hud} role={session.role} />
-      </Suspense>
+        <Suspense
+          fallback={
+            <p className="loading" role="status">
+              Loading mapâ€¦
+            </p>
+          }
+        >
+          <MapView onReady={setMap} hud={hud} role={session.role} />
+        </Suspense>
         <HUD {...hud} />
       </main>
     </div>

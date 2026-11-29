@@ -23,7 +23,8 @@ export default function useMapSync(map, role, roomId, setHud) {
       const lat = Number(center.lat.toFixed(7));
       const lng = Number(center.lng.toFixed(7));
       const zoom = Number(map.getZoom().toFixed(4));
-      const changed = !last || last.lat !== lat || last.lng !== lng || last.zoom !== zoom;
+      const changed =
+        !last || last.lat !== lat || last.lng !== lng || last.zoom !== zoom;
       if (changed) {
         last = { lat, lng, zoom };
         setHud({ ...last, status: "Connected" });
@@ -32,7 +33,10 @@ export default function useMapSync(map, role, roomId, setHud) {
       else if (changed) socket.volatile.emit("map_move", last);
     }
     const move = throttle(() => publish(false), 60);
-    const settle = () => { move.cancel(); publish(true); };
+    const settle = () => {
+      move.cancel();
+      publish(true);
+    };
     map.onMove(move);
     map.onMoveEnd(settle);
     publish(true);

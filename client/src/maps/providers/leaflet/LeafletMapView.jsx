@@ -4,14 +4,28 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
 function markerIcon(role) {
-  return L.divIcon({ className: "position-marker " + role, iconSize: [18, 18], iconAnchor: [9, 9] });
+  return L.divIcon({
+    className: "position-marker " + role,
+    iconSize: [18, 18],
+    iconAnchor: [9, 9],
+  });
 }
-const icons = { tracker: markerIcon("tracker"), tracked: markerIcon("tracked") };
+const icons = {
+  tracker: markerIcon("tracker"),
+  tracked: markerIcon("tracked"),
+};
 
 function MapReady({ onReady, locked }) {
   const map = useMap();
   useEffect(() => {
-    for (const handler of [map.dragging, map.touchZoom, map.scrollWheelZoom, map.doubleClickZoom, map.boxZoom, map.keyboard]) {
+    for (const handler of [
+      map.dragging,
+      map.touchZoom,
+      map.scrollWheelZoom,
+      map.doubleClickZoom,
+      map.boxZoom,
+      map.keyboard,
+    ]) {
       if (locked) handler.disable();
       else handler.enable();
     }
@@ -20,7 +34,8 @@ function MapReady({ onReady, locked }) {
     onReady({
       getCenter: () => map.getCenter(),
       getZoom: () => map.getZoom(),
-      setView: (lat, lng, zoom) => map.setView([lat, lng], zoom, { animate: false }),
+      setView: (lat, lng, zoom) =>
+        map.setView([lat, lng], zoom, { animate: false }),
       onMove: (handler) => map.on("move", handler),
       offMove: (handler) => map.off("move", handler),
       onMoveEnd: (handler) => map.on("moveend", handler),
@@ -39,9 +54,14 @@ export default function LeafletMapView({ onReady, hud, role }) {
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
       />
-      <MapReady onReady={onReady} locked={role === "tracked" && hud.status === "Tracker Left"} />
+      <MapReady
+        onReady={onReady}
+        locked={role === "tracked" && hud.status === "Tracker Left"}
+      />
       <Marker position={position} icon={icons[role]}>
-        <Popup>{role === "tracker" ? "Your map center" : "Trackerâ€™s map center"}</Popup>
+        <Popup>
+          {role === "tracker" ? "Your map center" : "Trackerâ€™s map center"}
+        </Popup>
       </Marker>
     </MapContainer>
   );

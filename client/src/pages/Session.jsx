@@ -19,7 +19,7 @@ export default function Session() {
   const requested = useRef(null);
   const [session, setSession] = useState(null);
   const [map, setMap] = useState(null);
-  const [joining, setJoining] = useState(false);
+  const [preview, setPreview] = useState(null);
   const [error, setError] = useState("");
   const [hud, setHud] = useState({ ...initialView, status: "Connecting" });
 
@@ -29,14 +29,14 @@ export default function Session() {
     }
     function accept({ roomId, role, position, status }) {
       setSession({ roomId, role });
-      setJoining(false);
+      setPreview(null);
       setError("");
       setHud((prev) => ({ ...prev, ...position, status }));
     }
     function reject({ message }) {
       requested.current = null;
       setSession(null);
-      setJoining(false);
+      setPreview(null);
       setError(message);
     }
     function updateStatus(status) {
@@ -44,11 +44,12 @@ export default function Session() {
     }
     function disconnect() {
       setSession(null);
-      setJoining(Boolean(requested.current));
+      setPreview(requested.current);
+      setHud((prev) => ({ ...prev, status: "Reconnecting…" }));
       setError("Connection lost. Reconnectingâ€¦");
     }
     function unavailable() {
-      setJoining(false);
+      setPreview(null);
       setError(
         "Cannot reach the session server. Check the connection and try again.",
       );
@@ -75,20 +76,20 @@ export default function Session() {
   function joinSession(roomId, role) {
     requested.current = { roomId: roomId.trim(), role };
     setError("");
-    setJoining(true);
+    setPreview(requested.current);
     setHud({ ...initialView, status: "Connecting" });
     if (socket.connected) socket.emit("join_session", requested.current);
     else socket.connect();
   }
 
   useMapSync(map, session?.role, session?.roomId, setHud);
-  if (!session)
+  const visibleSession = session ?? preview;
+  if (!visibleSession)
     return (
       <SessionJoin
         onPrepare={preloadMap}
         onJoin={joinSession}
         errorMessage={error}
-        joining={joining}
       />
     );
 
@@ -96,10 +97,10 @@ export default function Session() {
     <div className="app-container">
       <header className="live-header">
         <span className="wordmark">Geo Sync</span>
-        <span className="room-name" title={session.roomId}>
-          Session / {session.roomId}
+        <span className="room-name" title={visibleSession.roomId}>
+          Session / {visibleSession.roomId}
         </span>
-        <RoleBadge role={session.role} />
+        <RoleBadge role={visibleSession.role} />
       </header>
       <main className="map-shell">
         <Suspense
@@ -109,7 +110,7 @@ export default function Session() {
             </p>
           }
         >
-          <MapView onReady={setMap} hud={hud} role={session.role} />
+          <MapView onReady={setMap} hud={hud} role={visibleSession.role} />
         </Suspense>
         <HUD {...hud} />
       </main>

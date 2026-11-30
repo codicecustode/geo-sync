@@ -44,7 +44,7 @@ npm --prefix client run dev
 
 ## How synchronization works
 
-The React client uses Leaflet to display OpenStreetMap tiles. Focusing a field on the join form starts loading the map library in the background. The browser requests map tiles after the session opens.
+The React client uses Leaflet to display OpenStreetMap tiles. Focusing a field on the join form starts loading the map library in the background. When you select Join, the browser starts displaying the map and requesting visible tiles while the server confirms room membership. Position sharing starts after confirmation.
 
 During a pan or zoom, the tracker sends updates at most about once every 60 milliseconds. When movement ends, it sends the final position reliably. The Socket.IO server keeps the latest position for each active tracker and sends it to viewers in that room. Session state is held in memory.
 

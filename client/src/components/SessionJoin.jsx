@@ -5,13 +5,12 @@ export default function SessionJoin({
   onPrepare,
   onJoin,
   errorMessage,
-  joining,
 }) {
   const [roomId, setRoomId] = useState("");
   const [role, setRole] = useState("tracker");
   function submit(event) {
     event.preventDefault();
-    if (!joining && roomId.trim()) onJoin(roomId, role);
+    if (roomId.trim()) onJoin(roomId, role);
   }
   return (
     <main className="join-container">
@@ -59,8 +58,8 @@ export default function SessionJoin({
               </label>
             ))}
           </fieldset>
-          <button disabled={joining || !roomId.trim()}>
-            {joining ? "Joining…" : "Join session"}
+          <button disabled={!roomId.trim()}>
+            Join session
             <span aria-hidden="true">↗</span>
           </button>
           {errorMessage && <p role="status">{errorMessage}</p>}

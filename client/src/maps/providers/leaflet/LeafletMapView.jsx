@@ -51,7 +51,7 @@ export default function LeafletMapView({ onReady, hud, role }) {
   return (
     <MapContainer center={position} zoom={hud.zoom} worldCopyJump maxZoom={19}>
       <TileLayer
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
       />
       <MapReady
